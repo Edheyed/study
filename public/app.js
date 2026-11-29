@@ -175,11 +175,6 @@ async function viewHome() {
         <div class="meta">${d}/${v.lms.length} 課 · 約 ${Math.round(h)} 小時</div></a>`;
     }).join("")}</div>
     <section class="card" id="offline" style="margin-top:16px"></section>
-    <a class="card lmrow" href="#/anki" style="margin-top:10px">
-      <span class="num" style="font-size:22px">🃏</span>
-      <span class="grow"><div class="ti">Anki 卡組</div><div class="en">將自測題同易錯位匯入 Anki，用間隔重複溫習</div></span>
-      <span class="chip">›</span>
-    </a>
     <p class="notice">進度只儲存喺呢部裝置嘅瀏覽器。清除瀏覽器資料會清走進度。</p>`;
   renderOfflineCard();
 }
