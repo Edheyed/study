@@ -157,6 +157,14 @@ async function viewHome() {
         ${miss ? `<a class="btn" href="#/review">🔁 複習 ${miss} 題</a>` : ""}
       </div>
     </section>
+    ${(() => {
+      srsInit();
+      const c = srsCounts(S.srsCfg), n = c.due + c.newToday;
+      return `<a class="card lmrow" href="#/srs" style="margin-top:10px">
+        <span class="num" style="font-size:22px">🧠</span>
+        <span class="grow"><div class="ti">今日溫卡</div><div class="en">${n ? `到期 ${c.due} 張 · 新卡 ${c.newToday} 張` : c.learned ? "今日溫完 🎉" : "讀完一課就有卡溫"}</div></span>
+        <span class="chip ${n ? "go" : ""}">${n || "›"}</span></a>`;
+    })()}
     <h2 class="t">十卷課程</h2>
     <div class="vols">${mods.map(v => {
       const d = v.lms.filter(l => S.done[l.id]).length;
@@ -167,6 +175,11 @@ async function viewHome() {
         <div class="meta">${d}/${v.lms.length} 課 · 約 ${Math.round(h)} 小時</div></a>`;
     }).join("")}</div>
     <section class="card" id="offline" style="margin-top:16px"></section>
+    <a class="card lmrow" href="#/anki" style="margin-top:10px">
+      <span class="num" style="font-size:22px">🃏</span>
+      <span class="grow"><div class="ti">Anki 卡組</div><div class="en">將自測題同易錯位匯入 Anki，用間隔重複溫習</div></span>
+      <span class="chip">›</span>
+    </a>
     <p class="notice">進度只儲存喺呢部裝置嘅瀏覽器。清除瀏覽器資料會清走進度。</p>`;
   renderOfflineCard();
 }
@@ -369,6 +382,246 @@ async function viewSearch() {
   run(); q.focus();
 }
 
+// ---------- 溫卡（內建間隔重複） ----------
+const DAY = 864e5;
+function today() { const d = new Date(); return Math.floor((d - d.getTimezoneOffset() * 6e4) / DAY); }
+function srsInit() {
+  S.srs ||= {};
+  S.srsCfg ||= { newPerDay: 20, readOnly: true, vol: "all" };
+  if (!S.srsDay || S.srsDay.d !== today()) S.srsDay = { d: today(), n: 0 };
+}
+function cardIdsFor(lm) {
+  const ids = [];
+  for (let k = 1; k <= lm.n_quiz; k++) ids.push(`${lm.id}#q${k}`);
+  for (let k = 1; k <= lm.n_cards; k++) ids.push(`${lm.id}#t${k}`);
+  return ids;
+}
+function scopeLMs(cfg) {
+  let lms = allLMs();
+  if (cfg.vol !== "all") lms = lms.filter(l => l.vol === cfg.vol);
+  if (cfg.readOnly) lms = lms.filter(l => S.opened[l.id] || S.done[l.id]);
+  return lms;
+}
+function srsCounts(cfg) {
+  const t = today();
+  let due = 0, fresh = 0, learned = 0;
+  for (const lm of scopeLMs(cfg)) for (const id of cardIdsFor(lm)) {
+    const s = S.srs[id];
+    if (!s) fresh++; else { learned++; if (s.due <= t) due++; }
+  }
+  const newToday = Math.max(0, Math.min(fresh, cfg.newPerDay - S.srsDay.n));
+  return { due, fresh, newToday, learned };
+}
+// 簡化版 SM-2：1 唔記得、2 困難、3 記得、4 容易
+function schedule(prev, r) {
+  const s = prev ? { ...prev } : { ivl: 0, ease: 2.5, reps: 0, lapses: 0 };
+  if (r === 1) { if (s.reps) s.lapses++; s.ivl = 0; s.ease = Math.max(1.3, s.ease - 0.2); }
+  else if (r === 2) { s.ivl = s.ivl ? Math.max(s.ivl + 1, Math.round(s.ivl * 1.2)) : 1; s.ease = Math.max(1.3, s.ease - 0.15); }
+  else if (r === 3) { s.ivl = s.ivl ? Math.max(s.ivl + 1, Math.round(s.ivl * s.ease)) : 1; }
+  else { s.ivl = s.ivl ? Math.max(s.ivl + 2, Math.round(s.ivl * s.ease * 1.3)) : 4; s.ease += 0.15; }
+  s.due = today() + s.ivl;
+  s.reps++;
+  return s;
+}
+function ivlLabel(ivl) {
+  if (!ivl) return "稍後";
+  if (ivl < 30) return `${ivl} 日`;
+  if (ivl < 365) return `${(ivl / 30).toFixed(1).replace(/\.0$/, "")} 個月`;
+  return `${(ivl / 365).toFixed(1).replace(/\.0$/, "")} 年`;
+}
+function clozeFront(html) {
+  const m = html.match(/<strong>([\s\S]+?)<\/strong>/);
+  if (!m || m[1].replace(/<[^>]+>/g, "").trim().length < 2) return null;
+  return html.slice(0, m.index) + `<span class="blank">［ ? ］</span>` + html.slice(m.index + m[0].length);
+}
+
+async function viewSrs() {
+  setTab("srs");
+  await getModules();
+  srsInit();
+  const cfg = S.srsCfg;
+  const c = srsCounts(cfg);
+  const total = c.due + c.newToday;
+  const t = today();
+  const tomorrow = Object.values(S.srs).filter(s => s.due === t + 1).length;
+  $app.innerHTML = `
+    <h1>溫卡</h1>
+    <p class="muted">間隔重複：答錯嘅卡會密啲出，記熟嘅卡會遲啲先再出。每日溫到期嘅卡就得。</p>
+    <section class="card hero">
+      <div class="stats">
+        <div class="stat"><b>${c.due}</b><span>今日到期</span></div>
+        <div class="stat"><b>${c.newToday}</b><span>今日新卡</span></div>
+        <div class="stat"><b>${c.learned}</b><span>已學</span></div>
+      </div>
+      ${total
+        ? `<a class="btn pri" href="#/srs/go">開始溫卡（${total} 張）</a>`
+        : `<p class="muted" style="margin:0;text-align:center">${c.learned || c.fresh ? `今日溫完 🎉 聽日有 ${tomorrow} 張到期。` : (cfg.readOnly ? "未有卡：先去讀一課，或者喺下面剔走「只出讀過嘅課」。" : "呢個範圍冇卡。")}</p>`}
+    </section>
+    <h2 class="t">設定</h2>
+    <div class="card" style="display:grid;gap:12px">
+      <label class="row" style="align-items:center"><span class="grow">範圍</span>
+        <select id="vol" class="sel"><option value="all">全部十卷</option>${MODULES.map(v => `<option value="${v.vol}" ${cfg.vol === v.vol ? "selected" : ""}>V${volNum(v.vol)} ${esc(v.vol_zh)}</option>`).join("")}</select></label>
+      <label class="row" style="align-items:center"><span class="grow">只出讀過嘅課<br><small class="muted">未讀嘅課唔會出新卡</small></span>
+        <input id="ro" type="checkbox" ${cfg.readOnly ? "checked" : ""} style="width:22px;height:22px"></label>
+      <label class="row" style="align-items:center"><span class="grow">每日新卡上限</span>
+        <select id="npd" class="sel">${[10, 20, 30, 50, 100].map(n => `<option ${cfg.newPerDay === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+    </div>
+    <h2 class="t">四個掣點用</h2>
+    <div class="card" style="font-size:15px">
+      <p style="margin-top:0"><b class="r1">唔記得</b>：今次溫卡稍後再出，記熟程度降低。</p>
+      <p><b class="r2">困難</b>：諗得好辛苦先答到，間隔稍長。</p>
+      <p><b class="r3">記得</b>：正常答到，間隔按熟練度拉長。</p>
+      <p style="margin-bottom:0"><b class="r4">容易</b>：一睇就識，間隔拉得最長。</p>
+    </div>
+    ${c.learned ? `<p class="notice"><button class="btn" id="srsreset">清除全部溫卡紀錄</button></p>` : ""}`;
+  const upd = () => { S.srsCfg = { vol: $("#vol").value, readOnly: $("#ro").checked, newPerDay: +$("#npd").value }; save(); viewSrs(); };
+  ["#vol", "#ro", "#npd"].forEach(s => $(s).onchange = upd);
+  const r = $("#srsreset");
+  if (r) r.onclick = () => { if (confirm("清除全部溫卡紀錄？所有卡會變返新卡。")) { S.srs = {}; S.srsDay = { d: today(), n: 0 }; save(); viewSrs(); } };
+}
+const $ = s => document.querySelector(s);
+
+async function viewSrsSession() {
+  setTab("srs");
+  await getModules();
+  srsInit();
+  const cfg = S.srsCfg, t = today();
+  const lms = scopeLMs(cfg);
+  const dueIds = [], newIds = [];
+  let newLeft = Math.max(0, cfg.newPerDay - S.srsDay.n);
+  for (const lm of lms) for (const id of cardIdsFor(lm)) {
+    const s = S.srs[id];
+    if (s && s.due <= t) dueIds.push(id);
+    else if (!s && newLeft > 0) { newIds.push(id); newLeft--; }
+  }
+  dueIds.sort((a, b) => S.srs[a].due - S.srs[b].due);
+  const ids = [...dueIds, ...newIds];
+  if (!ids.length) { location.hash = "#/srs"; return; }
+  $app.innerHTML = `<p class="muted pad">準備緊 ${ids.length} 張卡…</p>`;
+  const need = [...new Set(ids.map(i => i.split("#")[0]))];
+  const data = {};
+  for (const id of need) data[id] = await getLM(id);
+  const queue = ids.map(id => {
+    const [lid, k] = id.split("#");
+    const d = data[lid], n = +k.slice(1) - 1;
+    const src = `V${volNum(d.vol)}-LM${String(d.num).padStart(2, "0")} ${d.title}`;
+    if (k[0] === "q") {
+      const q = d.quiz[n];
+      return q && { id, lm: lid, sec: q.sec, src, kind: "📝 自測", front: q.q,
+        back: q.a || `<p class="muted">筆記冇附標準答案。對照筆記自評：</p>`, link: q.a && q.asec ? q.asec : q.sec };
+    }
+    const c = d.cards[n];
+    if (!c) return null;
+    const f = clozeFront(c.html);
+    return { id, lm: lid, sec: c.sec, src, kind: "⚠️ 易錯", front: f || `<p class="muted">呢課有咩易錯位？</p>`,
+      back: c.html, link: c.sec, cloze: !!f };
+  }).filter(Boolean);
+
+  let shown = false, doneN = 0;
+  const startN = queue.length;
+  function render() {
+    if (!queue.length) {
+      const tomorrow = Object.values(S.srs).filter(s => s.due === t + 1).length;
+      $app.innerHTML = `<div class="card empty"><div class="big">🎉</div><h1>今日溫完</h1>
+        <p>溫咗 ${doneN} 次 · 聽日有 ${tomorrow} 張到期</p><a class="btn" href="#/srs">返回溫卡</a></div>`;
+      return;
+    }
+    const it = queue[0];
+    const prev = S.srs[it.id];
+    const opts = [1, 2, 3, 4].map(r => ({ r, ivl: schedule(prev, r).ivl }));
+    const names = ["", "唔記得", "困難", "記得", "容易"];
+    $app.innerHTML = `
+      <div class="crumb"><a href="#/srs">‹ 溫卡</a></div>
+      <div class="prog"><span class="muted" style="font-size:13px">剩 ${queue.length} 張</span>${bar(pct(startN - Math.min(startN, queue.length), startN))}</div>
+      <section class="card qcard">
+        <div class="qtag"><span>${it.kind}${prev ? "" : " · 新卡"}</span><span>${esc(it.src)}</span></div>
+        <div class="qbody">${shown && it.cloze ? it.back : it.front}</div>
+        ${shown ? `<div class="ans">${it.cloze ? "" : it.back}<p><a href="#/lm/${it.lm}/${it.link}">↗ 打開筆記相關段落</a></p></div>` : ""}
+      </section>
+      <div class="rate" style="margin-top:12px">
+        ${shown
+          ? opts.map(o => `<button class="btn r${o.r}" data-r="${o.r}"><span>${names[o.r]}</span><small>${ivlLabel(o.ivl)}</small></button>`).join("")
+          : `<button class="btn pri" data-r="show" style="grid-column:1/-1">顯示答案</button>`}
+      </div>
+      <p class="muted kbd">鍵盤：空白鍵顯示答案，1–4 評分</p>`;
+    $app.querySelectorAll("[data-r]").forEach(b => b.onclick = () => act(b.dataset.r));
+  }
+  function act(r) {
+    if (!queue.length) return;
+    if (r === "show") { shown = true; return render(); }
+    if (!shown) return;
+    const it = queue.shift(), n = +r;
+    if (!S.srs[it.id]) S.srsDay.n++;
+    S.srs[it.id] = schedule(S.srs[it.id], n);
+    if (n === 1) queue.splice(Math.min(queue.length, 4), 0, it); // 唔記得：隔幾張再出
+    doneN++; save();
+    shown = false; render(); window.scrollTo(0, 0);
+  }
+  const onKey = e => {
+    if (e.target.matches("input,select,textarea")) return;
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); act(shown ? "3" : "show"); }
+    else if (shown && ["1", "2", "3", "4"].includes(e.key)) act(e.key);
+  };
+  document.addEventListener("keydown", onKey);
+  cleanup = () => document.removeEventListener("keydown", onKey);
+  render();
+}
+
+// ---------- 頁面：Anki 卡組 ----------
+async function viewAnki() {
+  setTab("home");
+  let idx;
+  try {
+    const r = await fetch("anki/index.json", { cache: "no-cache" });
+    if (!r.ok) throw new Error();
+    idx = await r.json();
+  } catch {
+    $app.innerHTML = `<div class="empty"><div class="big">📶</div><p>要連線先可以下載 Anki 卡組。</p><a class="btn" href="#/">返首頁</a></div>`;
+    return;
+  }
+  const mb = b => (b / 1e6).toFixed(b < 1e6 ? 2 : 1) + " MB";
+  const a = idx.all;
+  $app.innerHTML = `
+    <div class="crumb"><a href="#/">課程</a> › Anki 卡組</div>
+    <h1>Anki 卡組</h1>
+    <p class="muted">將自測題同易錯位匯入 Anki，用間隔重複記住。答錯嘅卡會密啲出，記熟嘅會遲啲先再出。</p>
+    <section class="card hero">
+      <div class="stats">
+        <div class="stat"><b>${a.qa}</b><span>自測卡</span></div>
+        <div class="stat"><b>${a.with_answer}</b><span>有答案</span></div>
+        <div class="stat"><b>${a.cloze}</b><span>易錯填空卡</span></div>
+      </div>
+      <a class="btn pri" href="anki/${a.file}" download>⬇ 下載全部十卷（${mb(a.bytes)}）</a>
+    </section>
+    <h2 class="t">分卷下載</h2>
+    <div class="list">${idx.volumes.map(v => `
+      <a class="card lmrow" href="anki/${v.file}" download>
+        <span class="num">V${volNum(v.vol)}</span>
+        <span class="grow"><div class="ti">${esc(v.vol_zh)}</div><div class="en">${v.qa} 張自測 · ${v.cloze} 張易錯 · ${mb(v.bytes)}</div></span>
+        <span class="chip">⬇</span>
+      </a>`).join("")}</div>
+    <h2 class="t">點樣匯入</h2>
+    <div class="card note" style="margin-top:0">
+      <h4>iPhone／iPad</h4>
+      <ol>
+        <li>喺 App Store 安裝 <strong>AnkiMobile Flashcards</strong>（收費）。</li>
+        <li>撳上面下載掣，Safari 會將檔案存入「檔案」App。</li>
+        <li>喺「檔案」App 撳個 <code>.apkg</code> 檔 → 分享 → 揀 <strong>Anki</strong>。</li>
+      </ol>
+      <h4>Android</h4>
+      <ol><li>安裝免費嘅 <strong>AnkiDroid</strong>，下載後撳個 <code>.apkg</code> 檔就會匯入。</li></ol>
+      <h4>Mac／Windows</h4>
+      <ol><li>安裝免費嘅 Anki 桌面版，雙擊個 <code>.apkg</code> 檔匯入。</li></ol>
+      <h4>更新卡組</h4>
+      <p>筆記更新之後，再下載同一份卡組匯入就得。舊卡會更新內容，唔會重複，亦會保留你嘅溫習紀錄。</p>
+      <h4>兩種卡</h4>
+      <ul>
+        <li><strong>自測卡</strong>：正面題目，背面答案。冇標準答案嘅題，背面有連結返去 App 對照筆記。</li>
+        <li><strong>易錯填空卡</strong>：遮住每條易錯位嘅重點，要你自己諗返出嚟。</li>
+      </ul>
+    </div>`;
+}
+
 function notFound() { $app.innerHTML = `<div class="empty"><div class="big">🤔</div><p>搵唔到呢頁。</p><a class="btn" href="#/">返首頁</a></div>`; }
 
 // ---------- 路由 ----------
@@ -385,6 +638,9 @@ async function route() {
     else if (p[0] === "drill" && p[1] === "review") await viewDrill("review");
     else if (p[0] === "review") await viewReview();
     else if (p[0] === "search") await viewSearch();
+    else if (p[0] === "anki") await viewAnki();
+    else if (p[0] === "srs" && p[1] === "go") await viewSrsSession();
+    else if (p[0] === "srs") await viewSrs();
     else notFound();
   } catch (e) {
     $app.innerHTML = `<div class="empty"><div class="big">⚠️</div><p>載入失敗：${esc(e.message)}</p><a class="btn" href="#/">返首頁</a></div>`;

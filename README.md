@@ -14,6 +14,8 @@
 | 錯題本 | 答錯／未記住嘅題自動收集，可以一次過重做 |
 | 搜尋 | 全文搜尋所有段落，中英文都得 |
 | 深淺色 | 跟系統，或者右上角切換 |
+| 溫卡 | 底部「🧠 溫卡」：App 內建 Anki 式間隔重複（唔記得／困難／記得／容易），可揀範圍、只出讀過嘅課、每日新卡上限；離線可用 |
+| Anki 卡組 | 首頁 → Anki 卡組：下載 `.apkg`（全部或分卷），匯入 Anki 用間隔重複溫習 |
 | 離線 | 首頁撳「下載全部課程」（約 14 MB），之後冇網都可以讀課、做題、搜尋（`public/sw.js`） |
 
 離線功能要用 HTTPS 網址或者 `localhost` 先生效；用 `http://192.168.x.x` 呢類區域網絡地址開，瀏覽器唔會啟用 service worker。
@@ -39,6 +41,21 @@ python3 build.py "/path/to/CFA_L1_2027_繁中筆記_總冊.html"
 ```bash
 python3 build.py "/path/to/總冊.html" --exclude-practice
 ```
+
+## 更新 Anki 卡組
+
+每次行完 `build.py`，再產生卡組。第一次要先裝 genanki：
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install genanki
+```
+
+```bash
+.venv/bin/python build_anki.py
+```
+
+輸出到 `public/anki/`。每張卡有固定 GUID，用戶重新匯入會更新舊卡，唔會重複，亦會保留溫習紀錄。
+卡入面嘅「喺 App 打開」連結指向 `build_anki.py` 入面嘅 `APP_URL`，換網址要改呢度。
 
 ## 部署（免費）
 

@@ -1,0 +1,92 @@
+{
+ "app_url": "https://edheyed.github.io/study/public/",
+ "volumes": [
+  {
+   "vol": "V1_Quants",
+   "vol_zh": "數量方法",
+   "file": "CFA_L1_V1_Quants.apkg",
+   "qa": 157,
+   "cloze": 152,
+   "bytes": 262362
+  },
+  {
+   "vol": "V2_Econ",
+   "vol_zh": "經濟學",
+   "file": "CFA_L1_V2_Econ.apkg",
+   "qa": 133,
+   "cloze": 111,
+   "bytes": 213210
+  },
+  {
+   "vol": "V3_CorpFin",
+   "vol_zh": "公司發行人",
+   "file": "CFA_L1_V3_CorpFin.apkg",
+   "qa": 127,
+   "cloze": 99,
+   "bytes": 188634
+  },
+  {
+   "vol": "V4_FSA",
+   "vol_zh": "財務報表分析",
+   "file": "CFA_L1_V4_FSA.apkg",
+   "qa": 96,
+   "cloze": 0,
+   "bytes": 303322
+  },
+  {
+   "vol": "V5_Equities",
+   "vol_zh": "權益投資",
+   "file": "CFA_L1_V5_Equities.apkg",
+   "qa": 240,
+   "cloze": 193,
+   "bytes": 340186
+  },
+  {
+   "vol": "V6_FI",
+   "vol_zh": "固定收益",
+   "file": "CFA_L1_V6_FI.apkg",
+   "qa": 1223,
+   "cloze": 628,
+   "bytes": 1286362
+  },
+  {
+   "vol": "V7_Derivs",
+   "vol_zh": "衍生工具",
+   "file": "CFA_L1_V7_Derivs.apkg",
+   "qa": 360,
+   "cloze": 131,
+   "bytes": 446682
+  },
+  {
+   "vol": "V8_Alts",
+   "vol_zh": "另類投資",
+   "file": "CFA_L1_V8_Alts.apkg",
+   "qa": 197,
+   "cloze": 0,
+   "bytes": 254170
+  },
+  {
+   "vol": "V9_PortConstr",
+   "vol_zh": "組合管理",
+   "file": "CFA_L1_V9_PortConstr.apkg",
+   "qa": 128,
+   "cloze": 0,
+   "bytes": 254170
+  },
+  {
+   "vol": "V10_Ethics",
+   "vol_zh": "道德與專業標準",
+   "file": "CFA_L1_V10_Ethics.apkg",
+   "qa": 251,
+   "cloze": 3,
+   "bytes": 319706
+  }
+ ],
+ "all": {
+  "file": "CFA_L1_All.apkg",
+  "qa": 2912,
+  "cloze": 1317,
+  "with_answer": 537,
+  "bytes": 3363034
+ }
+}

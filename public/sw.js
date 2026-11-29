@@ -2,7 +2,7 @@
  * - 介面檔（HTML／JS／CSS／icon）：先試網絡，失敗就用快取。有網時永遠攞最新版。
  * - 筆記資料（data/）：先用快取即時顯示，背景再更新（stale-while-revalidate）。
  */
-const SHELL = "cfa-shell-v1";
+const SHELL = "cfa-shell-v3";
 const DATA = "cfa-data";
 const SHELL_FILES = [
   "./", "index.html", "app.js", "style.css", "manifest.webmanifest",
@@ -26,6 +26,7 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin) return;
+  if (url.pathname.includes("/anki/")) return; // 卡組直接由網絡下載，唔放入快取
 
   if (url.pathname.includes("/data/")) {
     e.respondWith(staleWhileRevalidate(req, e));

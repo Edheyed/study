@@ -122,3 +122,17 @@ mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 1px}
 /* 離線 */
 .offline-tag{display:none;font-size:11px;font-weight:600;background:var(--nobg);color:var(--no);border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:2px}
 body.is-offline .offline-tag{display:inline-block}
+/* 溫卡 */
+.rate{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rate .btn{flex-direction:column;gap:0;padding:8px 4px;line-height:1.3}
+.rate .btn small{font-size:12px;opacity:.8}
+.r1{color:var(--no)} .r2{color:#b26a00} .r3{color:var(--ok)} .r4{color:#2f6fb5}
+.rate .btn.r1{background:var(--nobg);border-color:transparent}
+.rate .btn.r3{background:var(--okbg);border-color:transparent}
+.blank{display:inline-block;min-width:4em;padding:0 8px;border-bottom:2px solid var(--acc);color:var(--acc);font-weight:700;text-align:center}
+.sel{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--fg);max-width:60%}
+.kbd{font-size:12px;text-align:center;margin-top:10px}
+@media (hover:none){.kbd{display:none}}
+#tabs a{min-width:60px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .r2{color:#f0b35a}:root:not([data-theme=light]) .r4{color:#7fb3f0}}
+:root[data-theme=dark] .r2{color:#f0b35a} :root[data-theme=dark] .r4{color:#7fb3f0}
