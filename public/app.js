@@ -226,8 +226,10 @@ async function viewLM(id, sec) {
       ${next ? `<a class="btn" href="#/lm/${next.id}">${esc(next.title)} ›</a>` : "<span></span>"}
     </div>`;
   document.getElementById("done").onclick = () => {
+    const justDone = !S.done[id];
     if (S.done[id]) delete S.done[id]; else S.done[id] = Date.now();
     save(); viewLM(id, S.last && S.last.sec);
+    if (justDone) celebrate();
   };
   if (sec) {
     const el = document.getElementById(sec);
@@ -658,3 +660,44 @@ themeBtn.onclick = () => {
 };
 
 route();
+
+// ── 完成一課慶祝：吉祥物跳兩輪草裙舞（約 4 秒），撳一下即可關閉 ──
+// 圖片喺 mascot/（只存喺本機，唔上 git）；搵唔到圖片就靜靜跳過，唔影響標記完成。
+const MASCOT = ["skirt", "body", "arm_L", "arm_R", "crown", "eye_L", "eye_R", "eye_L_closed", "eye_R_closed"];
+let mascotReady = null;
+function loadMascot() {
+  if (!mascotReady) {
+    mascotReady = Promise.all(MASCOT.map(n => new Promise((ok, bad) => {
+      const im = new Image(); im.onload = ok; im.onerror = bad; im.src = `mascot/${n}.png`;
+    }))).then(() => true, () => false);
+  }
+  return mascotReady;
+}
+async function celebrate() {
+  if (!(await loadMascot()) || document.querySelector(".mascot")) return;
+  const img = (n, cls = "") => `<img src="mascot/${n}.png" class="${cls}" alt="">`;
+  const el = document.createElement("div");
+  el.className = "mascot";
+  el.setAttribute("role", "status");
+  el.innerHTML = `
+    <div class="m-bubble">🎉 完成一課！</div>
+    <div class="m-stage" aria-hidden="true"><div class="m-root">
+      <div class="m-skirt">${img("skirt")}</div>
+      <div class="m-body">${img("body")}
+        <div class="m-armL">${img("arm_L")}</div>
+        <div class="m-armR">${img("arm_R")}</div>
+        <div class="m-crown">${img("crown")}</div>
+        ${img("eye_L", "m-open")}${img("eye_R", "m-open")}
+        ${img("eye_L_closed", "m-closed")}${img("eye_R_closed", "m-closed")}
+      </div>
+    </div></div>`;
+  document.body.appendChild(el);
+  let gone = false;
+  const close = () => {
+    if (gone) return; gone = true;
+    el.classList.add("out");
+    setTimeout(() => el.remove(), 400);
+  };
+  el.addEventListener("click", close);
+  setTimeout(close, 4200);
+}
