@@ -133,6 +133,24 @@ function missCount() {
   return Object.values(S.quiz).filter(v => v === "miss").length + Object.values(S.cards).filter(v => v === "miss").length;
 }
 
+// ---------- 連續學習日數 ----------
+function markActive() { S.days ||= {}; S.days[today()] = 1; }
+function streak() {
+  const d = S.days || {}; let t = today(), n = 0;
+  if (!d[t]) t--;
+  while (d[t]) { n++; t--; }
+  return n;
+}
+
+const ICON = {
+  cards: '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="15" rx="3"/><path d="M7 3h11a3 3 0 0 1 3 3v11"/></svg>',
+  redo: '<svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+  pen: '<svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  search: '<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  chev: '<svg class="i chev" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="m9 6 6 6-6 6"/></svg>',
+  x: '<svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+};
+
 // ---------- 頁面：首頁 ----------
 async function viewHome() {
   setTab("home");
@@ -144,38 +162,52 @@ async function viewHome() {
   const last = S.last && findLM(S.last.id);
   const next = last && !S.done[last.id] ? last : lms.find(l => !S.done[l.id]);
   const miss = missCount();
+  srsInit();
+  const c = srsCounts(S.srsCfg), due = c.due + c.newToday;
+  const st = streak(), t = today();
+  const wk = ["日", "一", "二", "三", "四", "五", "六"];
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = t - 6 + i, dow = new Date(d * DAY).getUTCDay();
+    return `<span class="${d === t ? "today" : ""}"><i class="${(S.days || {})[d] ? "on" : ""}">${(S.days || {})[d] ? "♥" : ""}</i>${d === t ? "今" : wk[dow]}</span>`;
+  }).join("");
+  const resume = last && next && last.id === next.id;
+  const greet = st ? `連續學咗 ${st} 日，好叻！` : "今日都要加油 ♡";
   $app.innerHTML = `
-    <section class="card hero">
-      <div class="stats">
-        <div class="stat"><b>${done.length}<small class="muted">/${lms.length}</small></b><span>完成課數</span></div>
-        <div class="stat"><b>${Math.round(hoursDone)}<small class="muted">/${Math.round(hoursAll)}</small></b><span>估算時數</span></div>
-        <div class="stat"><b>${miss}</b><span>待複習</span></div>
+    <div class="hello">
+      <div><div class="muted small">${greet}</div><h1>今日學乜好？</h1></div>
+      <div class="streak" title="連續學習日數"><span class="heart">♥</span>${st}<small>日</small></div>
+    </div>
+    ${next ? `
+    <a class="card continue" href="#/lm/${next.id}${resume && last.sec ? "/" + last.sec : ""}">
+      <div class="eyebrow">${resume ? "繼續讀" : "下一課"} · V${volNum(next.vol)}-LM${String(next.num).padStart(2, "0")} · ${esc(next.vol_zh)}</div>
+      <div class="ctitle">${esc(next.title)}</div>
+      <div class="cmeta">${next.hours ? `約 ${next.hours} 小時` : ""}${next.n_quiz ? ` · ${next.n_quiz} 條自測` : ""}</div>
+      <span class="btn pri">${resume ? "繼續學習" : "開始學習"}</span>
+    </a>` : `<div class="card empty"><div class="big">♡</div><p>全部課程讀完！考試加油！</p></div>`}
+    <div class="tools">
+      <a class="tool t-blue" href="#/srs"><span class="ic">${ICON.cards}</span><b>溫卡</b><small>${due ? `到期 ${c.due} · 新卡 ${c.newToday}` : c.learned ? "今日溫完 ♡" : "讀完一課就有卡"}</small>${due ? `<span class="badge">${due}</span>` : ""}</a>
+      <a class="tool t-pink" href="#/review"><span class="ic">${ICON.redo}</span><b>錯題本</b><small>${miss ? `${miss} 題待複習` : "未有錯題"}</small>${miss ? `<span class="badge">${miss}</span>` : ""}</a>
+      ${next ? `<a class="tool t-cream" href="#/quiz/${next.id}"><span class="ic">${ICON.pen}</span><b>自測</b><small>${esc(next.title)}</small></a>` : ""}
+      <a class="tool t-slate" href="#/search"><span class="ic">${ICON.search}</span><b>搜尋筆記</b><small>久期、FCFF、LIFO…</small></a>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="overall">
+        <div class="grow"><b>總進度 ${done.length}/${lms.length} 課</b><span class="muted small"> · ${Math.round(hoursDone)}/${Math.round(hoursAll)} 小時</span>${bar(pct(done.length, lms.length))}</div>
       </div>
-      ${bar(pct(done.length, lms.length))}
-      <div class="row">
-        ${next ? `<a class="btn pri grow" href="#/lm/${next.id}${last && last.id === next.id && last.sec ? "/" + last.sec : ""}">${last && last.id === next.id ? "繼續" : "開始"}：V${esc(volNum(next.vol))}-LM${String(next.num).padStart(2, "0")} ${esc(next.title)}</a>` : `<span class="muted">全部課程已完成 🎉</span>`}
-        ${miss ? `<a class="btn" href="#/review">🔁 複習 ${miss} 題</a>` : ""}
-      </div>
-    </section>
-    ${(() => {
-      srsInit();
-      const c = srsCounts(S.srsCfg), n = c.due + c.newToday;
-      return `<a class="card lmrow" href="#/srs" style="margin-top:10px">
-        <span class="num" style="font-size:22px">🧠</span>
-        <span class="grow"><div class="ti">今日溫卡</div><div class="en">${n ? `到期 ${c.due} 張 · 新卡 ${c.newToday} 張` : c.learned ? "今日溫完 🎉" : "讀完一課就有卡溫"}</div></span>
-        <span class="chip ${n ? "go" : ""}">${n || "›"}</span></a>`;
-    })()}
+      <div class="week">${week}</div>
+    </div>
     <h2 class="t">十卷課程</h2>
-    <div class="vols">${mods.map(v => {
+    <div class="group">${mods.map(v => {
       const d = v.lms.filter(l => S.done[l.id]).length;
       const h = v.lms.reduce((a, l) => a + (l.hours || 0), 0);
-      return `<a class="card vol" href="#/vol/${v.vol}">
-        <div class="n">V${volNum(v.vol)}</div><div class="nm">${esc(v.vol_zh)}</div>
-        ${bar(pct(d, v.lms.length))}
-        <div class="meta">${d}/${v.lms.length} 課 · 約 ${Math.round(h)} 小時</div></a>`;
+      return `<a class="vrow" href="#/vol/${v.vol}">
+        <span class="vbadge">V${volNum(v.vol)}</span>
+        <span class="grow"><div class="nm">${esc(v.vol_zh)}</div><div class="meta">${d}/${v.lms.length} 課 · 約 ${Math.round(h)} 小時</div>${bar(pct(d, v.lms.length))}</span>
+        ${ICON.chev}</a>`;
     }).join("")}</div>
-    <section class="card" id="offline" style="margin-top:16px"></section>
-    <p class="notice">進度只儲存喺呢部裝置嘅瀏覽器。清除瀏覽器資料會清走進度。</p>`;
+    <h2 class="t">設定</h2>
+    <section class="card" id="offline"></section>
+    <p class="notice">進度只儲存喺呢部裝置，唔會上載。清除瀏覽器資料會清走。</p>`;
   renderOfflineCard();
 }
 
@@ -185,7 +217,7 @@ async function viewVol(vol) {
   const v = (await getModules()).find(x => x.vol === vol);
   if (!v) return notFound();
   $app.innerHTML = `
-    <div class="crumb"><a href="#/">課程</a> › V${volNum(vol)}</div>
+    <div class="crumb"><a href="#/">學習</a> › V${volNum(vol)}</div>
     <h1>${esc(v.vol_zh)}</h1>
     <div class="list">${v.lms.map(l => `
       <a class="card lmrow" href="#/lm/${l.id}">
@@ -205,18 +237,18 @@ async function viewLM(id, sec) {
   $app.innerHTML = `<p class="muted pad">載入 ${esc(meta.title)}…</p>`;
   const d = await getLM(id);
   if (!S.opened[id]) { S.opened[id] = Date.now(); }
-  S.last = { id, sec: sec || null }; save();
+  S.last = { id, sec: sec || null }; markActive(); save();
   const lms = allLMs(), i = lms.findIndex(l => l.id === id);
   const prev = lms[i - 1], next = lms[i + 1];
   $app.innerHTML = `
-    <div class="crumb"><a href="#/">課程</a> › <a href="#/vol/${d.vol}">V${volNum(d.vol)} ${esc(meta.vol_zh)}</a> › LM${String(d.num).padStart(2, "0")}</div>
+    <div class="crumb"><a href="#/">學習</a> › <a href="#/vol/${d.vol}">V${volNum(d.vol)} ${esc(meta.vol_zh)}</a> › LM${String(d.num).padStart(2, "0")}</div>
     <h1>${esc(d.title)}</h1>
     <div class="muted" style="font-size:14px">${esc(d.title_en || "")}${d.hours ? ` · 約 ${d.hours} 小時` : ""}</div>
-    <div class="actions"><div class="card row">
-      <a class="btn grow" href="#/quiz/${id}" ${d.quiz.length ? "" : 'aria-disabled="true" style="pointer-events:none;opacity:.45"'}>📝 自測 ${d.quiz.length}</a>
-      <a class="btn grow" href="#/cards/${id}" ${d.cards.length ? "" : 'aria-disabled="true" style="pointer-events:none;opacity:.45"'}>⚠️ 易錯 ${d.cards.length}</a>
-      <button class="btn ${S.done[id] ? "ok" : "pri"} grow" id="done">${S.done[id] ? "✓ 完成" : "標記完成"}</button>
-    </div></div>
+    <div class="actions">
+      <a class="btn" href="#/quiz/${id}" ${d.quiz.length ? "" : 'aria-disabled="true" style="pointer-events:none;opacity:.45"'}>自測 ${d.quiz.length}</a>
+      <a class="btn" href="#/cards/${id}" ${d.cards.length ? "" : 'aria-disabled="true" style="pointer-events:none;opacity:.45"'}>易錯 ${d.cards.length}</a>
+      <button class="btn ${S.done[id] ? "ok" : "pri"}" id="done">${S.done[id] ? "✓ 已完成" : "標記完成 ♡"}</button>
+    </div>
     <details class="card toc"><summary>本課目錄（${d.toc.length} 段）</summary><ol>
       ${d.toc.map(t => `<li><a href="#/lm/${id}/${t.id}">${esc(t.title)}</a>${KIND[t.kind] ? `<span class="chip k">${KIND[t.kind]}</span>` : ""}</li>`).join("")}
     </ol></details>
@@ -273,8 +305,9 @@ async function viewDrill(mode, id) {
   const store = t => (t === "quiz" ? S.quiz : S.cards);
   function render() {
     if (k >= items.length) {
-      $app.innerHTML = `<div class="card empty"><div class="big">${miss ? "💪" : "🎉"}</div>
-        <h1>完成 ${items.length} 題</h1><p>答到 ${ok} · 未答到 ${miss}</p>
+      document.body.classList.remove("focus");
+      $app.innerHTML = `<div class="card empty donecard"><div class="big">♡</div>
+        <h1>完成 ${items.length} 題 ♡</h1><p>答到 ${ok} · 未答到 ${miss}</p>
         <div class="row" style="justify-content:center">
           ${miss ? `<a class="btn pri" href="#/review">去錯題本</a>` : ""}<a class="btn" href="${back}">返回</a></div></div>`;
       return;
@@ -285,23 +318,22 @@ async function viewDrill(mode, id) {
       ? (it.a ? it.a : `<p class="muted">筆記冇附標準答案。答唔到嘅話，返去相關段落溫習：</p>`)
       : `<p class="muted">呢條係考試常見陷阱。你之前記唔記得？</p>`;
     $app.innerHTML = `
-      <div class="crumb"><a href="${back}">‹ 返回</a></div>
-      <div class="prog"><span class="muted" style="font-size:13px">${k + 1} / ${items.length}</span>${bar(pct(k, items.length))}</div>
+      <div class="topbar"><a class="x" href="${back}" aria-label="離開">${ICON.x}</a>${bar(pct(k, items.length))}<span class="cnt">${k + 1} / ${items.length}</span></div>
       <section class="card qcard">
-        <div class="qtag"><span>${isQuiz ? "📝 自我檢查" : "⚠️ 易錯位"}</span><span>${esc(it.lmTitle)}</span></div>
+        <div class="qtag"><span class="chip">${isQuiz ? "自測" : "易錯位"}</span><span>${esc(it.lmTitle)}</span></div>
         <div class="qbody">${isQuiz ? it.q : (shown ? it.html : `<p class="muted">先諗吓：呢課有咩易錯位？撳「睇卡」對答案。</p>`)}</div>
-        ${shown ? `<div class="ans">${isQuiz ? ansHTML : ansHTML}<p><a href="#/lm/${it.lm}/${it.asec && it.a ? it.asec : it.sec}">↗ 打開筆記相關段落</a></p></div>` : ""}
+        ${shown ? `<div class="ans">${ansHTML}<p><a href="#/lm/${it.lm}/${it.asec && it.a ? it.asec : it.sec}">↗ 打開筆記相關段落</a></p></div>` : ""}
       </section>
-      <div class="row" style="margin-top:12px">
+      <div class="dock"><div class="dock-in">
         ${shown
-          ? `<button class="btn no grow" data-r="miss">✗ ${isQuiz ? "未答到" : "未記住"}</button><button class="btn ok grow" data-r="ok">✓ ${isQuiz ? "答到" : "記住咗"}</button>`
-          : `<button class="btn pri grow" data-r="show">${isQuiz ? "顯示答案" : "睇卡"}</button><button class="btn" data-r="skip">跳過</button>`}
-      </div>`;
+          ? `<button class="btn no grow" data-r="miss">${isQuiz ? "未答到" : "未記住"}</button><button class="btn ok grow" data-r="ok">${isQuiz ? "答到 ♡" : "記住咗 ♡"}</button>`
+          : `<button class="btn" data-r="skip" style="flex:0 0 auto">跳過</button><button class="btn pri grow" data-r="show">${isQuiz ? "顯示答案" : "睇卡"}</button>`}
+      </div></div>`;
     $app.querySelectorAll("[data-r]").forEach(b => b.onclick = () => {
       const r = b.dataset.r;
       if (r === "show") { shown = true; return render(); }
       if (r === "ok" || r === "miss") {
-        store(it.type)[it.id] = r; save();
+        store(it.type)[it.id] = r; markActive(); save();
         r === "ok" ? ok++ : miss++;
       }
       k++; shown = false; render(); window.scrollTo(0, 0);
@@ -323,7 +355,7 @@ async function viewReview() {
   $app.innerHTML = `
     <h1>錯題本</h1>
     <p class="muted">做過 ${doneQ} 題 · 待複習 ${total} 題。答到嘅題會自動移出錯題本。</p>
-    ${total ? `<a class="btn pri" href="#/drill/review" style="width:100%">🔁 重做全部 ${total} 題</a>` : `<div class="empty"><div class="big">📭</div><p>未有錯題。去任何一課撳「自我檢查」開始。</p></div>`}
+    ${total ? `<a class="btn pri" href="#/drill/review" style="width:100%">重做全部 ${total} 題</a>` : `<div class="card empty"><div class="big">♡</div><p>未有錯題。去任何一課撳「自我檢查」開始。</p></div>`}
     <div class="list" style="margin-top:12px">${ids.map(id => {
       const l = findLM(id); if (!l) return "";
       return `<a class="card lmrow" href="#/lm/${id}"><span class="num">V${volNum(l.vol)}-${String(l.num).padStart(2, "0")}</span>
@@ -504,13 +536,13 @@ async function viewSrsSession() {
     const src = `V${volNum(d.vol)}-LM${String(d.num).padStart(2, "0")} ${d.title}`;
     if (k[0] === "q") {
       const q = d.quiz[n];
-      return q && { id, lm: lid, sec: q.sec, src, kind: "📝 自測", front: q.q,
+      return q && { id, lm: lid, sec: q.sec, src, kind: "自測", front: q.q,
         back: q.a || `<p class="muted">筆記冇附標準答案。對照筆記自評：</p>`, link: q.a && q.asec ? q.asec : q.sec };
     }
     const c = d.cards[n];
     if (!c) return null;
     const f = clozeFront(c.html);
-    return { id, lm: lid, sec: c.sec, src, kind: "⚠️ 易錯", front: f || `<p class="muted">呢課有咩易錯位？</p>`,
+    return { id, lm: lid, sec: c.sec, src, kind: "易錯", front: f || `<p class="muted">呢課有咩易錯位？</p>`,
       back: c.html, link: c.sec, cloze: !!f };
   }).filter(Boolean);
 
@@ -518,9 +550,10 @@ async function viewSrsSession() {
   const startN = queue.length;
   function render() {
     if (!queue.length) {
+      document.body.classList.remove("focus");
       const tomorrow = Object.values(S.srs).filter(s => s.due === t + 1).length;
-      $app.innerHTML = `<div class="card empty"><div class="big">🎉</div><h1>今日溫完</h1>
-        <p>溫咗 ${doneN} 次 · 聽日有 ${tomorrow} 張到期</p><a class="btn" href="#/srs">返回溫卡</a></div>`;
+      $app.innerHTML = `<div class="card empty donecard"><div class="big">♡</div><h1>今日溫完 ♡</h1>
+        <p>溫咗 ${doneN} 次 · 聽日有 ${tomorrow} 張到期</p><a class="btn pri" href="#/">返首頁</a></div>`;
       return;
     }
     const it = queue[0];
@@ -528,19 +561,18 @@ async function viewSrsSession() {
     const opts = [1, 2, 3, 4].map(r => ({ r, ivl: schedule(prev, r).ivl }));
     const names = ["", "唔記得", "困難", "記得", "容易"];
     $app.innerHTML = `
-      <div class="crumb"><a href="#/srs">‹ 溫卡</a></div>
-      <div class="prog"><span class="muted" style="font-size:13px">剩 ${queue.length} 張</span>${bar(pct(startN - Math.min(startN, queue.length), startN))}</div>
+      <div class="topbar"><a class="x" href="#/srs" aria-label="離開">${ICON.x}</a>${bar(pct(startN - Math.min(startN, queue.length), startN))}<span class="cnt">剩 ${queue.length}</span></div>
       <section class="card qcard">
-        <div class="qtag"><span>${it.kind}${prev ? "" : " · 新卡"}</span><span>${esc(it.src)}</span></div>
+        <div class="qtag"><span><span class="chip">${it.kind}</span>${prev ? "" : ` <span class="chip new">新卡</span>`}</span><span>${esc(it.src)}</span></div>
         <div class="qbody">${shown && it.cloze ? it.back : it.front}</div>
         ${shown ? `<div class="ans">${it.cloze ? "" : it.back}<p><a href="#/lm/${it.lm}/${it.link}">↗ 打開筆記相關段落</a></p></div>` : ""}
       </section>
-      <div class="rate" style="margin-top:12px">
+      <p class="muted kbd">鍵盤：空白鍵顯示答案，1–4 評分</p>
+      <div class="dock"><div class="dock-in">
         ${shown
-          ? opts.map(o => `<button class="btn r${o.r}" data-r="${o.r}"><span>${names[o.r]}</span><small>${ivlLabel(o.ivl)}</small></button>`).join("")
-          : `<button class="btn pri" data-r="show" style="grid-column:1/-1">顯示答案</button>`}
-      </div>
-      <p class="muted kbd">鍵盤：空白鍵顯示答案，1–4 評分</p>`;
+          ? `<div class="rate">${opts.map(o => `<button class="btn r${o.r}" data-r="${o.r}"><span>${names[o.r]}</span><small>${ivlLabel(o.ivl)}</small></button>`).join("")}</div>`
+          : `<button class="btn pri grow" data-r="show">顯示答案</button>`}
+      </div></div>`;
     $app.querySelectorAll("[data-r]").forEach(b => b.onclick = () => act(b.dataset.r));
   }
   function act(r) {
@@ -549,7 +581,7 @@ async function viewSrsSession() {
     if (!shown) return;
     const it = queue.shift(), n = +r;
     if (!S.srs[it.id]) S.srsDay.n++;
-    S.srs[it.id] = schedule(S.srs[it.id], n);
+    S.srs[it.id] = schedule(S.srs[it.id], n); markActive();
     if (n === 1) queue.splice(Math.min(queue.length, 4), 0, it); // 唔記得：隔幾張再出
     doneN++; save();
     shown = false; render(); window.scrollTo(0, 0);
@@ -626,6 +658,7 @@ let cleanup = null;
 async function route() {
   if (cleanup) { cleanup(); cleanup = null; }
   const p = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
+  document.body.classList.toggle("focus", ["quiz", "cards", "drill"].includes(p[0]) || (p[0] === "srs" && p[1] === "go"));
   try {
     if (!p[0]) await viewHome();
     else if (p[0] === "vol") await viewVol(p[1]);

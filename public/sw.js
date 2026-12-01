@@ -2,7 +2,7 @@
  * - 介面檔（HTML／JS／CSS／icon）：先試網絡，失敗就用快取。有網時永遠攞最新版。
  * - 筆記資料（data/）：先用快取即時顯示，背景再更新（stale-while-revalidate）。
  */
-const SHELL = "cfa-shell-v4";
+const SHELL = "cfa-shell-v5";
 // GitHub Pages 會叫瀏覽器緩存檔案 10 分鐘；用 no-cache 每次向伺服器確認最新版（冇改動時只係一個好細嘅 304 回應）
 const FRESH = { cache: "no-cache" };
 const DATA = "cfa-data";
