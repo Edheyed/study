@@ -231,7 +231,7 @@ body.is-offline .offline-tag{display:inline-block}
 
 /* ── Chiikawa 素材（private-theme） ── */
 .ck-stage{position:relative;margin:0 auto 14px;max-width:280px;border-radius:28px;border:2px solid var(--line);padding:14px 12px 8px;
-  background:radial-gradient(circle at 50% 60%,#ffffff 0,#ffffff 45%,#dcecf7 100%);overflow:hidden}
+  background:#ffffff;overflow:hidden}
 .ck-stage img{display:block;width:100%;height:auto}
 .ck-sm{max-width:190px;padding:10px 8px 6px;border-radius:22px}
 .ck-bounce{animation:ck-bounce 1.6s ease-in-out infinite;transform-origin:50% 100%}
