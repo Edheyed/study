@@ -246,3 +246,30 @@ body.is-offline .offline-tag{display:inline-block}
 @keyframes m-blink-closed{0%{opacity:0}70%{opacity:1}77.5%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.mascot *{animation:none!important}.m-closed{opacity:0}}
 
+
+/* ── Chiikawa 素材（private-theme） ── */
+.ck-stage{position:relative;margin:0 auto 14px;max-width:280px;border-radius:28px;border:2px solid var(--line);padding:14px 12px 8px;
+  background:radial-gradient(circle at 50% 60%,#ffffff 0,#ffffff 45%,#dcecf7 100%);overflow:hidden}
+.ck-stage img{display:block;width:100%;height:auto}
+.ck-sm{max-width:190px;padding:10px 8px 6px;border-radius:22px}
+.ck-bounce{animation:ck-bounce 1.6s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes ck-bounce{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-5%) scale(1.02,.99)}60%{transform:translateY(0) scale(1.03,.97)}}
+.ck-pop{width:min(70vw,280px);max-width:none;animation:m-pop .5s cubic-bezier(.3,1.6,.5,1) both}
+.ck-overlay{padding:16px}
+.ck-card{background:var(--card);border:2px solid var(--line);border-radius:28px;padding:18px;width:min(88vw,340px);text-align:center;
+  box-shadow:0 10px 40px rgba(0,0,0,.18);animation:m-pop .5s cubic-bezier(.3,1.6,.5,1) both}
+.ck-card h2{margin:4px 0 2px;font-size:22px}
+.ck-card p{margin:0 0 14px}
+.ck-card .btn{width:100%}
+.ck-logo{background:#fff;border-radius:18px;padding:8px 14px;margin:0 auto 10px;max-width:220px}
+.ck-logo img{display:block;width:100%}
+.bar.run{position:relative;overflow:visible}
+.bar.run i{border-radius:99px}
+.runner{position:absolute;top:50%;width:44px;height:auto;transform:translate(-50%,-58%);transition:left .35s ease;pointer-events:none;
+  filter:drop-shadow(0 2px 0 rgba(74,58,48,.15))}
+.topbar .bar.run{margin:0 14px}
+.splash{position:fixed;inset:0;z-index:30;display:grid;place-items:center;
+  background:linear-gradient(180deg,#dcecf7,#ffffff 45%,#ffffff 60%,#dcecf7);transition:opacity .5s}
+.splash.out{opacity:0}
+.splash .sp-logo{width:min(64vw,300px);animation:m-pop .6s cubic-bezier(.3,1.6,.5,1) both}
+@media (prefers-reduced-motion:reduce){.ck-bounce,.ck-pop,.splash .sp-logo,.ck-card{animation:none!important}}

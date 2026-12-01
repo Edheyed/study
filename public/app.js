@@ -134,7 +134,44 @@ function missCount() {
 }
 
 // ---------- 連續學習日數 ----------
-function markActive() { S.days ||= {}; S.days[today()] = 1; }
+const MILESTONES = [3, 7, 14, 30, 60, 100];
+function markActive() {
+  S.days ||= {};
+  const first = !S.days[today()];
+  S.days[today()] = 1;
+  if (first) {
+    const n = streak();
+    S.msShown ||= {};
+    if (MILESTONES.includes(n) && !S.msShown[n]) { S.msShown[n] = 1; setTimeout(() => milestone(n), 500); }
+  }
+}
+
+// ---------- Chiikawa 素材（只喺 private-theme branch；搵唔到圖就自動隱藏） ----------
+const ck = (name, cls = "") => `<img src="chiikawa/${name}.png" class="${cls}" alt="" onerror="this.closest('.ck-wrap')?.remove();this.remove()">`;
+function ckStage(size = "") { return `<div class="ck-wrap ck-stage ${size}">${ck("group", "ck-bounce")}</div>`; }
+function runBar(p) {
+  return `<div class="bar run"><i style="width:${p}%"></i>${ck("runner", "runner")}</div>`
+    .replace('class="runner"', `class="runner" style="left:${p}%"`);
+}
+function overlay(html, ms = 0) {
+  const el = document.createElement("div");
+  el.className = "mascot ck-overlay";
+  el.setAttribute("role", "status");
+  el.innerHTML = html;
+  document.body.appendChild(el);
+  let gone = false;
+  const close = () => { if (gone) return; gone = true; el.classList.add("out"); setTimeout(() => el.remove(), 400); };
+  el.addEventListener("click", close);
+  if (ms) setTimeout(close, ms);
+}
+function milestone(n) {
+  overlay(`<div class="ck-card">
+    <div class="ck-wrap ck-logo">${ck("logo")}</div>
+    ${ckStage()}
+    <h2>連續學習 ${n} 日！</h2>
+    <p class="muted">${n >= 30 ? "堅持得好好，考試一定得 ♡" : "好叻呀，繼續保持 ♡"}</p>
+    <span class="btn pri">繼續</span></div>`);
+}
 function streak() {
   const d = S.days || {}; let t = today(), n = 0;
   if (!d[t]) t--;
@@ -306,7 +343,7 @@ async function viewDrill(mode, id) {
   function render() {
     if (k >= items.length) {
       document.body.classList.remove("focus");
-      $app.innerHTML = `<div class="card empty donecard"><div class="big">♡</div>
+      $app.innerHTML = `<div class="card empty donecard">${ckStage()}
         <h1>完成 ${items.length} 題 ♡</h1><p>答到 ${ok} · 未答到 ${miss}</p>
         <div class="row" style="justify-content:center">
           ${miss ? `<a class="btn pri" href="#/review">去錯題本</a>` : ""}<a class="btn" href="${back}">返回</a></div></div>`;
@@ -318,7 +355,7 @@ async function viewDrill(mode, id) {
       ? (it.a ? it.a : `<p class="muted">筆記冇附標準答案。答唔到嘅話，返去相關段落溫習：</p>`)
       : `<p class="muted">呢條係考試常見陷阱。你之前記唔記得？</p>`;
     $app.innerHTML = `
-      <div class="topbar"><a class="x" href="${back}" aria-label="離開">${ICON.x}</a>${bar(pct(k, items.length))}<span class="cnt">${k + 1} / ${items.length}</span></div>
+      <div class="topbar"><a class="x" href="${back}" aria-label="離開">${ICON.x}</a>${runBar(pct(k, items.length))}<span class="cnt">${k + 1} / ${items.length}</span></div>
       <section class="card qcard">
         <div class="qtag"><span class="chip">${isQuiz ? "自測" : "易錯位"}</span><span>${esc(it.lmTitle)}</span></div>
         <div class="qbody">${isQuiz ? it.q : (shown ? it.html : `<p class="muted">先諗吓：呢課有咩易錯位？撳「睇卡」對答案。</p>`)}</div>
@@ -355,7 +392,7 @@ async function viewReview() {
   $app.innerHTML = `
     <h1>錯題本</h1>
     <p class="muted">做過 ${doneQ} 題 · 待複習 ${total} 題。答到嘅題會自動移出錯題本。</p>
-    ${total ? `<a class="btn pri" href="#/drill/review" style="width:100%">重做全部 ${total} 題</a>` : `<div class="card empty"><div class="big">♡</div><p>未有錯題。去任何一課撳「自我檢查」開始。</p></div>`}
+    ${total ? `<a class="btn pri" href="#/drill/review" style="width:100%">重做全部 ${total} 題</a>` : `<div class="card empty">${ckStage("ck-sm")}<p>未有錯題。去任何一課撳「自我檢查」開始。</p></div>`}
     <div class="list" style="margin-top:12px">${ids.map(id => {
       const l = findLM(id); if (!l) return "";
       return `<a class="card lmrow" href="#/lm/${id}"><span class="num">V${volNum(l.vol)}-${String(l.num).padStart(2, "0")}</span>
@@ -484,7 +521,7 @@ async function viewSrs() {
       </div>
       ${total
         ? `<a class="btn pri" href="#/srs/go">開始溫卡（${total} 張）</a>`
-        : `<p class="muted" style="margin:0;text-align:center">${c.learned || c.fresh ? `今日溫完 🎉 聽日有 ${tomorrow} 張到期。` : (cfg.readOnly ? "未有卡：先去讀一課，或者喺下面剔走「只出讀過嘅課」。" : "呢個範圍冇卡。")}</p>`}
+        : `${ckStage("ck-sm")}<p class="muted" style="margin:0;text-align:center">${c.learned || c.fresh ? `今日溫完 🎉 聽日有 ${tomorrow} 張到期。` : (cfg.readOnly ? "未有卡：先去讀一課，或者喺下面剔走「只出讀過嘅課」。" : "呢個範圍冇卡。")}</p>`}
     </section>
     <h2 class="t">設定</h2>
     <div class="card" style="display:grid;gap:12px">
@@ -552,7 +589,7 @@ async function viewSrsSession() {
     if (!queue.length) {
       document.body.classList.remove("focus");
       const tomorrow = Object.values(S.srs).filter(s => s.due === t + 1).length;
-      $app.innerHTML = `<div class="card empty donecard"><div class="big">♡</div><h1>今日溫完 ♡</h1>
+      $app.innerHTML = `<div class="card empty donecard">${ckStage()}<h1>今日溫完 ♡</h1>
         <p>溫咗 ${doneN} 次 · 聽日有 ${tomorrow} 張到期</p><a class="btn pri" href="#/">返首頁</a></div>`;
       return;
     }
@@ -561,7 +598,7 @@ async function viewSrsSession() {
     const opts = [1, 2, 3, 4].map(r => ({ r, ivl: schedule(prev, r).ivl }));
     const names = ["", "唔記得", "困難", "記得", "容易"];
     $app.innerHTML = `
-      <div class="topbar"><a class="x" href="#/srs" aria-label="離開">${ICON.x}</a>${bar(pct(startN - Math.min(startN, queue.length), startN))}<span class="cnt">剩 ${queue.length}</span></div>
+      <div class="topbar"><a class="x" href="#/srs" aria-label="離開">${ICON.x}</a>${runBar(pct(startN - Math.min(startN, queue.length), startN))}<span class="cnt">剩 ${queue.length}</span></div>
       <section class="card qcard">
         <div class="qtag"><span><span class="chip">${it.kind}</span>${prev ? "" : ` <span class="chip new">新卡</span>`}</span><span>${esc(it.src)}</span></div>
         <div class="qbody">${shown && it.cloze ? it.back : it.front}</div>
@@ -692,6 +729,16 @@ themeBtn.onclick = () => {
   try { localStorage.setItem(KEY + "-theme", t); } catch { }
 };
 
+// 開 App 畫面：每次開 App 顯示一下 logo
+(function splash() {
+  try { if (sessionStorage.getItem("cfa-splash")) return; sessionStorage.setItem("cfa-splash", "1"); } catch { }
+  const el = document.createElement("div");
+  el.className = "splash";
+  el.innerHTML = `<div class="ck-wrap">${ck("logo", "sp-logo")}</div>`;
+  document.body.appendChild(el);
+  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 500); }, 1100);
+})();
+
 route();
 
 // ── 完成一課慶祝：吉祥物跳兩輪草裙舞（約 4 秒），撳一下即可關閉 ──
@@ -707,7 +754,13 @@ function loadMascot() {
   return mascotReady;
 }
 async function celebrate() {
-  if (!(await loadMascot()) || document.querySelector(".mascot")) return;
+  if (document.querySelector(".mascot")) return;
+  S.celebN = (S.celebN || 0) + 1; save();
+  if (S.celebN % 2 === 0) {
+    overlay(`<div class="m-bubble">♡ 完成一課！</div>${ckStage("ck-pop")}`, 4200);
+    return;
+  }
+  if (!(await loadMascot())) return;
   const img = (n, cls = "") => `<img src="mascot/${n}.png" class="${cls}" alt="">`;
   const el = document.createElement("div");
   el.className = "mascot";
