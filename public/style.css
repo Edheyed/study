@@ -214,35 +214,17 @@ mark{background:var(--pinkbg);color:inherit;border-radius:4px;padding:0 2px}
 body.is-offline .offline-tag{display:inline-block}
 @media (min-width:700px){.note{padding:8px 30px 26px}.tools{grid-template-columns:repeat(4,1fr)}}
 
-/* ── 完成一課慶祝：部件動畫（圖片喺 mascot/，全部同一畫布 497×557，支點以 % 表示） ── */
+/* ── 完成一課慶祝 ── */
 .mascot{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:6px;background:color-mix(in srgb,var(--bg) 55%,transparent);backdrop-filter:blur(2px);
+  gap:10px;background:color-mix(in srgb,var(--bg) 55%,transparent);backdrop-filter:blur(2px);
   animation:m-in .35s ease-out both;cursor:pointer}
 .mascot.out{animation:m-out .4s ease-in both}
 .m-bubble{background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:999px;padding:6px 16px;
-  font-weight:700;box-shadow:var(--shadow);animation:m-pop .45s .15s cubic-bezier(.3,1.6,.5,1) both}
-.m-stage{position:relative;width:min(62vw,250px);aspect-ratio:497/557;animation:m-pop .5s cubic-bezier(.3,1.6,.5,1) both}
-.m-stage div,.m-stage img{position:absolute;inset:0;width:100%;height:100%}
-.m-stage img{display:block;user-select:none;-webkit-user-drag:none}
-.m-root{transform-origin:49.5% 96.9%;animation:m-sway 2s ease-in-out infinite}
-.m-skirt{transform-origin:49.5% 72.7%;animation:m-skirt 2s ease-in-out infinite}
-.m-body{transform-origin:49.5% 80.8%;animation:m-squash 1s ease-in-out infinite}
-.m-armL{transform-origin:20.1% 62.8%;animation:m-wave 1s ease-in-out infinite}
-.m-armR{transform-origin:78.9% 69.7%;animation:m-armR 1s ease-in-out infinite}
-.m-crown{animation:m-bob 1s ease-in-out .1s infinite}
-.m-open{animation:m-blink-open 2s steps(1) infinite}
-.m-closed{opacity:0;animation:m-blink-closed 2s steps(1) infinite}
+  font-weight:700;box-shadow:var(--lift);animation:m-pop .45s .15s cubic-bezier(.3,1.6,.5,1) both}
+.m-heart{font-size:min(36vw,150px);line-height:1;color:var(--pink);-webkit-text-stroke:3px var(--line);
+  animation:m-pop .5s cubic-bezier(.3,1.6,.5,1) both,m-beat 1s .5s ease-in-out infinite}
 @keyframes m-in{from{opacity:0}}
 @keyframes m-out{to{opacity:0}}
 @keyframes m-pop{from{transform:scale(.6) translateY(20px);opacity:0}}
-@keyframes m-sway{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(2.4%) translateY(-.7%) rotate(-6deg)}
-  50%{transform:translateX(0) rotate(0)}75%{transform:translateX(-2.4%) translateY(-.7%) rotate(6deg)}}
-@keyframes m-skirt{0%,100%{transform:rotate(-3deg)}29%{transform:rotate(9deg)}79%{transform:rotate(-9deg)}}
-@keyframes m-squash{0%,100%{transform:scale(1)}25%{transform:scale(1.035,.965)}75%{transform:scale(.965,1.035)}}
-@keyframes m-wave{0%,100%{transform:rotate(-6deg)}25%{transform:rotate(-20deg)}75%{transform:rotate(8deg)}}
-@keyframes m-armR{0%,100%{transform:rotate(0)}30%{transform:rotate(10deg)}80%{transform:rotate(-10deg)}}
-@keyframes m-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.2%)}}
-@keyframes m-blink-open{0%{opacity:1}70%{opacity:0}77.5%{opacity:1}}
-@keyframes m-blink-closed{0%{opacity:0}70%{opacity:1}77.5%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.mascot *{animation:none!important}.m-closed{opacity:0}}
-
+@keyframes m-beat{0%,100%{transform:scale(1)}15%{transform:scale(1.12)}30%{transform:scale(1)}45%{transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.mascot *{animation:none!important}}
